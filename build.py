@@ -124,15 +124,16 @@ def page(t, legal=None):
 # Javier, 30/11/2026: he is the holder ("pon como titular a mí mismo"). LSSI art. 10.1 a) and e) ask for name,
 # residence or domicile, e-mail and NIF (BOE-A-2002-13758, read on 30/11/2026). The page is not built while
 # any of them is missing: an incomplete legal notice is never published.
-LEGAL = {"name": "Javier Sanz García", "nif": None, "address": None}
+# Javier, 30/11/2026: "No tenemos NIF aún: no tenemos empresa formalizada ni autónomo". Until there is an activity
+# registered, the notice gives name, residence (Valencia) and e-mail, and says so; NIF and domicile come with it.
+LEGAL = {"name": "Javier Sanz García", "address": "Calle 610, n.º 20 A, 46182 La Cañada, Paterna (Valencia), España"}  # Javier, 30/11/2026
 
 L = {
  "es": dict(path="aviso-legal/index.html", root="../", other="../en/legal/", home="../",
   title="Aviso legal y privacidad · Voralum", link="Aviso legal y privacidad", h1="Aviso legal y privacidad",
   back="Volver al inicio",
-  holder_h="Quién está detrás", holder=[("Titular", "{name}"), ("NIF", "{nif}"), ("Domicilio", "{address}"),
-                                        ("Correo", MAIL)],
-  holder_note="Voralum es el nombre comercial con el que el titular presenta sus servicios. Todavía no es una sociedad.",
+  holder_h="Quién está detrás", holder=[("Titular", "{name}"), ("Domicilio", "{address}"), ("Correo", MAIL)],
+  holder_note="Voralum es el nombre con el que el titular presenta su proyecto. Todavía no está constituido como sociedad ni el titular está dado de alta como autónomo; cuando lo esté, aquí constará también su NIF.",
   ip_h="Propiedad intelectual",
   ip="Los textos, el diseño y el logotipo de esta web son del titular. No se pueden copiar ni reutilizar sin su permiso.",
   priv_h="Privacidad",
@@ -150,9 +151,8 @@ L = {
  "en": dict(path="en/legal/index.html", root="../../", other="../../aviso-legal/", home="../",
   title="Legal notice and privacy · Voralum", link="Legal notice and privacy", h1="Legal notice and privacy",
   back="Back to the home page",
-  holder_h="Who is behind it", holder=[("Holder", "{name}"), ("Tax ID (NIF)", "{nif}"), ("Address", "{address}"),
-                                       ("E-mail", MAIL)],
-  holder_note="Voralum is the trade name under which the holder offers his services. It is not yet a company.",
+  holder_h="Who is behind it", holder=[("Holder", "{name}"), ("Address", "Calle 610, n.º 20 A, 46182 La Cañada, Paterna (Valencia), Spain"), ("E-mail", MAIL)],
+  holder_note="Voralum is the name under which the holder presents his project. It is not yet incorporated as a company and the holder is not yet registered as self-employed; once he is, his tax ID will also be published here.",
   ip_h="Intellectual property",
   ip="The texts, design and logo of this website belong to the holder. They may not be copied or reused without his permission.",
   priv_h="Privacy",
