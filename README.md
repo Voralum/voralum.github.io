@@ -1,9 +1,25 @@
 # Voralum website
 
-The first website of Voralum: one page, Spanish at `/` and English at `/en/`. Static HTML, no cookies, no trackers, no forms (contact by mail to info@voralum.com).
+One long page with an end, Spanish at `/` and English at `/en/`, plus the legal notice in both languages and a 404. Static files: no cookies, no analytics, no server form (contact by email to info@voralum.com). Everything reads without JavaScript.
 
-- `build.py` writes `index.html` and `en/index.html` from the texts in its `T` dictionary. Edit the texts there, then `python -I build.py`.
-- `assets/`: `site.css`, the logo, the favicon, the Open Graph image and Instrument Sans (SIL OFL, licence beside the fonts).
-- `CNAME` and `.nojekyll`: for GitHub Pages with the custom domain voralum.com.
+| To change | Edit | Then run |
+|---|---|---|
+| Words | `src/texts.py` | `python -I build.py` |
+| Look | `src/site.css` | `python -I build.py` |
+| Behaviour of the controls | `src/site.js` | `python -I build.py` |
+| The tile walls in 3D | `src/tiles/`, `src/walls.js` | `node src/build_js.mjs <esbuild folder> <three folder>`, then `python -I src/pictures.py <design skill>/scripts walls og` |
+| Icons | `src/icon.svg` | `python -I src/pictures.py <design skill>/scripts icons` |
 
-Hosting: GitHub Pages under the GitHub organisation `voralum`. DNS of voralum.com at OVHcloud, changed through its API.
+`src/tiles` comes from the Voralum brand sheet (V10). The walls need a graphics card: without one, with reduced motion or with data saving on, the photograph of the wall stays.
+
+## Security
+
+- Each page carries its content policy in a `<meta>`: only files of this site, no inline script or style, no forms that send. Any new outside resource has to be allowed in `CSP` in `build.py`.
+- GitHub Pages does not let a site set response headers, so `frame-ancestors`, `X-Content-Type-Options` and `Permissions-Policy` are missing. They come with a host that allows headers.
+- Do not commit keys. This repository is public.
+
+## Publishing and going back
+
+GitHub Pages serves the root of `main` at voralum.com (`CNAME`). The site before 25/12/2026 is the tag `v1-live-2026-11-30`: `git revert` the merge, or put the files of that tag back in `main`.
+
+Instrument Sans is under the SIL Open Font License (beside the font) and three.js under MIT.

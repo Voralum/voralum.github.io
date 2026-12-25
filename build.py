@@ -1,228 +1,190 @@
 # -*- coding: utf-8 -*-
-"""The first Voralum website: one page, Spanish at / and English at /en/.
+"""The Voralum website: one long page with an end, Spanish at / and English at /en/, its legal pages and the 404.
 
-    python -I build.py
+    python -I build.py            writes the pages and assets/site.css, assets/site.js
 
-Javier, 30/11/2026: "una primera web de Voralum para tener algo y subirlo, con la API"; one page in Spanish and
-English (who we are, what we do, contact), hosted on GitHub Pages under a 'voralum' organisation, voralum.com
-pointed at it through the OVHcloud API. Brand: the Voralum logo of 28/11/2026 (black wordmark, orange square
-#EF9501), Instrument Sans, as in the cover letter to Durex.
+Words in src/texts.py, look in src/site.css, behaviour in src/site.js, tile walls in src/walls.js (README.md says how
+to rebuild the bundle and the pictures). Everything is readable without JavaScript.
 """
-import html, os
+import hashlib, html, json, random, sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-MAIL = "info@voralum.com"
+H = Path(__file__).resolve().parent
+sys.path.insert(0, str(H / "src")); sys.dont_write_bytecode = True
+from texts import L, MAIL, T  # noqa: E402
+
+SITE = "https://voralum.com/"
 YEAR = 2026
-
-T = {
- "es": dict(
-  lang="es", path="index.html", root="", other=("en/", "English", "EN"),
-  title="Voralum · Estudio digital de Valencia",
-  desc="Voralum es un estudio digital de Valencia: campañas, diseño y 3D, webs y automatización con IA.",
-  h1="Estudio digital de&nbsp;Valencia",
-  lead="Hacemos campañas, webs y automatizaciones para empresas que quieren hacer las cosas bien. Con cuidado, con criterio y con IA.",
-  cta="Escríbenos", note="Acabamos de empezar, y se nota en las ganas.",
-  what_h="Qué hacemos",
-  what=[("Campañas y contenido", "Ideas que se recuerdan, desde el concepto hasta la última pieza."),
-        ("Diseño y 3D", "Imágenes y producto renderizados con calidad de estudio."),
-        ("Webs", "Rápidas, claras y fáciles de mantener."),
-        ("Automatización e IA", "Procesos que se hacen solos, para que tu equipo se dedique a lo importante.")],
-  who_h="Quiénes somos",
-  who="Somos tres cofundadores y amigos de Valencia. Estudiamos en EDEM Escuela de Empresarios y estamos empezando: por eso cuidamos cada proyecto como si fuera el primero.",
-  how_h="Cómo trabajamos",
-  how=["Escuchamos antes de proponer.", "Enseñamos el trabajo pronto y a menudo.", "Entregamos lo que prometemos."],
-  contact_h="¿Tienes algo en mente?", contact_p="Cuéntanoslo y te respondemos.",
-  privacy="Si nos escribes, usamos tus datos solo para responderte.",
-  foot="Valencia, España",
- ),
- "en": dict(
-  lang="en", path="en/index.html", root="../", other=("../", "Español", "ES"),
-  title="Voralum · Digital studio from Valencia",
-  desc="Voralum is a digital studio from Valencia: campaigns, design and 3D, websites and AI automation.",
-  h1="Digital studio from&nbsp;Valencia",
-  lead="We make campaigns, websites and automations for companies that want things done right. With care, with judgement and with AI.",
-  cta="Write to us", note="We have just started, and it shows in how much we care.",
-  what_h="What we do",
-  what=[("Campaigns and content", "Ideas people remember, from the concept to the last piece."),
-        ("Design and 3D", "Images and products rendered with studio quality."),
-        ("Websites", "Fast, clear and easy to maintain."),
-        ("Automation and AI", "Processes that run by themselves, so your team can focus on what matters.")],
-  who_h="Who we are",
-  who="We are three co-founders and friends from Valencia. We study at EDEM Escuela de Empresarios and we are just starting, so we treat every project as if it were the first.",
-  how_h="How we work",
-  how=["We listen before we propose.", "We show the work early and often.", "We deliver what we promise."],
-  contact_h="Got something in mind?", contact_p="Tell us about it and we will get back to you.",
-  privacy="If you write to us, we only use your data to answer you.",
-  foot="Valencia, Spain",
- ),
-}
+e = html.escape
+LOGO = (H / "src/logo.svg").read_text(encoding="utf-8").strip()
+# GitHub Pages sends no security headers, so the policy travels in the page. frame-ancestors and nosniff cannot: README.md
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+       "manifest-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests")
 
 
-def page(t, legal=None):
+def tag(p):
+    f = H / p
+    return hashlib.sha256(f.read_bytes()).hexdigest()[:8] if f.exists() else "0"
+
+
+def head(t, title, desc, url, alts, robots="", tail=""):
     r = t["root"]
-    legal_href = (r + legal["path"].replace("index.html", "")) if legal else ""
-    if legal and t["lang"] == "en":
-        legal_href = "legal/"
-    legal_link = '<a href="%s">%s</a>' % (legal_href, legal["link"]) if legal else ""
-    privacy_line = ('<p class="privacy">%s <a href="%s">%s</a></p>' % (t["privacy"], legal_href, legal["link"])
-                    if legal else "")
-    what = "".join('<li><h3>%s</h3><p>%s</p></li>' % w for w in t["what"])
-    how = "".join("<li>%s</li>" % h for h in t["how"])
-    href, label, short = t["other"]
-    alt_lang = "en" if t["lang"] == "es" else "es"
+    links = "".join(f'<link rel="alternate" hreflang="{k}" href="{SITE}{v}">\n' for k, v in alts.items())
     return f'''<!doctype html>
 <html lang="{t["lang"]}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{t["title"]}</title>
-<meta name="description" content="{html.escape(t["desc"])}">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+{robots}<meta name="theme-color" content="#000000">
 <meta name="pb-design-piece" content="web">
-<meta property="og:title" content="{t["title"]}">
-<meta property="og:description" content="{html.escape(t["desc"])}">
-<meta property="og:image" content="https://voralum.com/assets/og.png">
+<link rel="canonical" href="{SITE}{url}">
+{links}<meta property="og:site_name" content="Voralum">
 <meta property="og:type" content="website">
-<link rel="alternate" hreflang="{alt_lang}" href="https://voralum.com/{"en/" if alt_lang == "en" else ""}">
-<link rel="alternate" hreflang="{t["lang"]}" href="https://voralum.com/{"en/" if t["lang"] == "en" else ""}">
+<meta property="og:locale" content="{t["locale"]}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{SITE}{url}">
+<meta property="og:image" content="{SITE}assets/og.png?v={tag("assets/og.png")}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{r}favicon.ico" sizes="48x48">
 <link rel="icon" href="{r}assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="{r}assets/fonts/InstrumentSans-Bold.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="{r}assets/site.css">
-</head>
-<body>
-<header class="top">
- <a class="brand" href="{r if r else "./"}" aria-label="Voralum"><img src="{r}assets/voralum.png" alt="Voralum" width="140" height="28"></a>
- <a class="lang" href="{href}" hreflang="{alt_lang}" lang="{alt_lang}"><span class="sr">{label}</span><span aria-hidden="true">{short}</span></a>
-</header>
-<main>
- <section class="hero">
-  <h1>{t["h1"]}<span class="sq" aria-hidden="true"></span></h1>
-  <p class="lead">{t["lead"]}</p>
-  <p class="actions"><a class="btn" href="mailto:{MAIL}">{t["cta"]}</a><span class="note">{t["note"]}</span></p>
- </section>
- <section class="block" aria-labelledby="what">
-  <h2 id="what">{t["what_h"]}</h2>
-  <ul class="what">{what}</ul>
- </section>
- <section class="block two" aria-labelledby="who">
-  <div><h2 id="who">{t["who_h"]}</h2><p class="body">{t["who"]}</p></div>
-  <div><h2 id="how">{t["how_h"]}</h2><ul class="how">{how}</ul></div>
- </section>
- <section class="contact" aria-labelledby="contact">
-  <h2 id="contact">{t["contact_h"]}</h2>
-  <p>{t["contact_p"]}</p>
-  <a class="mail" href="mailto:{MAIL}">{MAIL}</a>
-  {privacy_line}
- </section>
+<link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
+<link rel="manifest" href="{r}site.webmanifest">
+<link rel="preload" href="{r}assets/fonts/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{r}assets/site.css?v={tag("assets/site.css")}">
+{tail}</head>
+'''
+
+
+def picture(name, alt, r, eager=False, sizes="100vw"):
+    load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+    base = f"{r}assets/walls/{name}"
+    return (f'<picture><source media="(max-width: 700px)" srcset="{base}-tall.webp" width="1000" height="1200">'
+            f'<img src="{base}.webp" srcset="{base}-1280.webp 1280w, {base}.webp 2400w" sizes="{sizes}" width="2400" height="1100" alt="{e(alt)}" {load}></picture>')
+
+
+def top(t, home, short=False):
+    links = "" if short else "".join(f'<a href="#{i}">{e(n)}</a>' for i, n in t["nav"])
+    name = e(t["menu"])
+    wide = f'<nav class="wide" aria-label="{name}">{links}</nav>' if links else ""
+    small = f'<details class="menu"><summary aria-label="{name}"><i></i><i></i></summary><nav aria-label="{name}">{links}</nav></details>' if links else ""
+    lang = f'<a class="lang" href="{t["alt_href"]}" hreflang="{t["alt_lang"]}" lang="{t["alt_lang"]}" aria-label="{t["alt_short"]}, {t["alt_name"]}">{t["alt_short"]}</a>'
+    return f'<header class="top"><a class="brand" href="{home}" aria-label="Voralum">{LOGO}</a>{wide}{lang}{small}</header>'
+
+
+def foot(t, legal_href=None):
+    link = f'<a href="{legal_href}">{e(t["legal"])}</a>' if legal_href else ""
+    return (f'<footer class="end"><p><span>© {YEAR} Voralum</span><span>{e(t["place"])}</span><a href="mailto:{MAIL}">{MAIL}</a>{link}</p>'
+            f'<div class="giant" aria-hidden="true">{LOGO}</div></footer>')
+
+
+def page(t):
+    r = t["root"]; n = [i for i, _ in t["nav"]]
+    legal_href = "aviso-legal/" if t["lang"] == "es" else "legal/"
+    url = "" if t["lang"] == "es" else "en/"
+    ld = json.dumps({"@context": "https://schema.org", "@type": "Organization", "name": "Voralum", "url": SITE,
+                     "logo": SITE + "assets/icon-512.png", "email": MAIL, "description": t["desc"], "areaServed": "Valencia, España"},
+                    ensure_ascii=False)
+    plus = '<span class="plus" aria-hidden="true"></span>'
+    rows = "".join(f'<details><summary><h3>{e(a)}</h3>{plus}</summary><div class="pair"><div><h4>{t["today"]}</h4><p>{e(b)}</p></div>'
+                   f'<div><h4>{t["after"]}</h4><p>{e(c)}</p></div></div></details>' for a, b, c in t["what"])
+    how = "".join(f"<li><h3>{e(a)}</h3><p>{e(b)}</p></li>" for a, b in t["how"])
+    fields = "".join(f'<div class="fd"><label for="c-{k}">{e(a)}</label><output for="c-{k}" data-o="{k}">{v}</output>'
+                     f'<input id="c-{k}" data-r="{k}" type="range" min="{lo}" max="{hi}" value="{v}"></div>' for k, a, lo, hi, v in t["calc_f"])
+    pres = "".join(f'<button type="button" data-pre="{v}" aria-pressed="{"false" if i else "true"}">{e(a)}</button>' for i, (a, v) in enumerate(t["calc_pre"]))
+    chips = "".join(f'<button type="button" aria-pressed="false">{e(c)}</button>' for c in t["chips"])
+    faq = "".join(f"<details><summary><h3>{e(a)}</h3>{plus}</summary><p>{e(b)}</p></details>" for a, b in t["faq"])
+    first, last = t["h1"].rsplit(" ", 1)
+    no = "".join(f"<li>{e(x)}</li>" for x in t["no"]); us = "".join(f"<p>{e(x)}</p>" for x in t["us"])
+    tail = (f'<script type="application/ld+json">{ld}</script>\n'
+            f'<script defer src="{r}assets/site.js?v={tag("assets/site.js")}"></script>\n')
+    desk = " ".join(f'data-{k}="{e(v)}"' for k, v in {"mail": MAIL, "subject": t["subject"], "start": t["body_start"], "end": t["body_end"], "ok": t["copied"], "bad": t["copy_fail"]}.items())
+    return head(t, t["title"], t["desc"], url, {"es": "", "en": "en/", "x-default": ""}, tail=tail) + f'''<body data-walls="{r}assets/walls.js?v={tag("assets/walls.js")}">
+<a class="skip" href="#main">{e(t["skip"])}</a>
+{top(t, t["home"])}
+<main id="main">
+<section class="hero">
+<div class="words"><h1>{e(first)} <span class="dot">{e(last)}</span></h1><div><p>{e(t["lead"])}</p><p class="acts"><a class="btn" href="#{n[3]}">{e(t["cta"])}</a><a class="txt" href="#{n[0]}">{e(t["see"])}</a></p></div></div>
+<div class="wall sea" data-mosaic="mar">{picture("mar", t["sea_alt"], r, eager=True)}<button type="button" class="flip" data-day="{e(t["day"])}" data-night="{e(t["night"])}" hidden>{e(t["night"])}</button></div>
+</section>
+<section class="work" id="{n[0]}"><h2>{e(t["what_h"])}</h2><div class="rows">{rows}</div><p class="also">{e(t["what_more"])}</p></section>
+<section class="for"><div class="wall front" data-mosaic="cabanyal">{picture("cabanyal", t["front_alt"], r, sizes="(max-width: 900px) 100vw, 62vw")}</div><div class="words"><h2>{e(t["who_h"])}</h2><p>{e(t["who_p"])}</p></div></section>
+<section class="how" id="{n[1]}"><h2>{e(t["how_h"])}</h2><div class="pieces" aria-hidden="true">{"<i></i>" * 24}</div><ol>{how}</ol></section>
+<section class="sum" aria-labelledby="sum-h"><h2 id="sum-h">{e(t["calc_h"])}</h2><p class="ex">{e(t["calc_ex"])}</p>
+<div class="tool" data-year="{e(t["calc_year"])}"><div class="set" hidden><div class="chips" role="group" aria-label="{e(t["calc_pre_label"])}">{pres}</div>{fields}</div><div class="res"><p class="big" aria-live="polite"><b data-h>6 h</b> <span>{e(t["calc_unit"])}</span></p><div class="week" aria-hidden="true">{"<i></i>" * 40}</div><p class="sq">{e(t["calc_sq"])}</p><p data-y>{e(t["calc_year"].replace("{h}", "276"))}</p></div></div><p class="note">{e(t["calc_note"])}</p></section>
+<section class="not"><h2>{e(t["not_h"])}</h2><ul>{no}</ul></section>
+<section class="us" id="{n[2]}"><div class="band">{picture("azahar", t["blossom_alt"], r)}</div><div class="words"><h2>{e(t["us_h"])}</h2><div>{us}</div></div></section>
+<section class="faq"><h2>{e(t["faq_h"])}</h2><div>{faq}</div></section>
+<section class="write" id="{n[3]}"><h2>{e(t["contact_h"])}</h2><div class="desk" {desk}>
+<div class="ask"><p class="lead">{e(t["contact_p"])} <span class="js" hidden>{e(t["contact_js"])}</span></p><div class="pick" hidden><div class="chips" role="group" aria-label="{e(t["chips_label"])}">{chips}</div></div></div>
+<div class="letter" hidden><label for="letter">{e(t["letter"])}</label><textarea id="letter" rows="9" spellcheck="true"></textarea></div>
+<div class="send"><p class="mail"><a href="mailto:{MAIL}">{MAIL}</a></p>
+<p class="acts"><a class="btn" data-write href="mailto:{MAIL}">{e(t["write"])}</a><button type="button" class="txt" data-copy hidden>{e(t["copy"])}</button><span role="status" data-said></span></p>
+<p class="small">{e(t["privacy"])} <a href="{legal_href}">{e(t["legal"])}</a></p></div></div></section>
 </main>
-<footer class="foot"><span>© {YEAR} Voralum</span>{legal_link}<span>{t["foot"]}</span></footer>
+{foot(t, legal_href)}
 </body>
 </html>
 '''
 
 
-# ---------------------------------------------------------------- legal notice and privacy
-# Javier, 30/11/2026: he is the holder ("pon como titular a mí mismo"). LSSI art. 10.1 a) and e) ask for name,
-# residence or domicile, e-mail and NIF (BOE-A-2002-13758, read on 30/11/2026). The page is not built while
-# any of them is missing: an incomplete legal notice is never published.
-# Javier, 30/11/2026: "No tenemos NIF aún: no tenemos empresa formalizada ni autónomo". Until there is an activity
-# registered, the notice gives name, residence (Valencia) and e-mail, and says so; NIF and domicile come with it.
-LEGAL = {"name": "Javier Sanz García", "address": "Calle 610, n.º 20 A, 46182 La Cañada, Paterna (Valencia), España"}  # Javier, 30/11/2026
-
-L = {
- "es": dict(path="aviso-legal/index.html", root="../", other="../en/legal/", home="../",
-  title="Aviso legal y privacidad · Voralum", link="Aviso legal y privacidad", h1="Aviso legal y privacidad",
-  back="Volver al inicio",
-  holder_h="Quién está detrás", holder=[("Titular", "{name}"), ("Domicilio", "{address}"), ("Correo", MAIL)],
-  holder_note="Voralum es el nombre con el que el titular presenta su proyecto. Todavía no está constituido como sociedad ni el titular está dado de alta como autónomo; cuando lo esté, aquí constará también su NIF.",
-  ip_h="Propiedad intelectual",
-  ip="Los textos, el diseño y el logotipo de esta web son del titular. No se pueden copiar ni reutilizar sin su permiso.",
-  priv_h="Privacidad",
-  priv=[
-   ("Responsable", "{name}, con los datos de arriba."),
-   ("Qué datos", "Solo los que nos mandes si nos escribes a " + MAIL + ": tu dirección de correo y lo que nos cuentes. Esta web no tiene formularios."),
-   ("Para qué", "Para responderte y, si nos lo pides, prepararte una propuesta."),
-   ("Base legal", "Tu petición, al escribirnos (medidas precontractuales, art. 6.1.b del RGPD), y nuestro interés legítimo en responderte (art. 6.1.f)."),
-   ("Cuánto tiempo", "Mientras dure la conversación y, después, solo el tiempo necesario para atender posibles responsabilidades."),
-   ("Quién más", "El correo lo aloja OVHcloud, en la Unión Europea. La web la aloja GitHub, Inc., en Estados Unidos, que registra la dirección IP de las visitas por seguridad. GitHub declara cumplir el Marco de Privacidad de Datos UE-EE. UU., reconocido por la Comisión Europea en la Decisión de Ejecución (UE) 2023/1795. No cedemos tus datos a nadie más."),
-   ("Tus derechos", "Puedes pedir el acceso, la rectificación, la supresión, la limitación, la portabilidad de tus datos u oponerte a su tratamiento escribiendo a " + MAIL + ". Si no te atendemos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es)."),
-  ],
-  cookies_h="Cookies", cookies="Esta web no usa cookies ni ninguna herramienta de analítica o seguimiento.",
-  updated="Actualizado el 30 de noviembre de 2026."),
- "en": dict(path="en/legal/index.html", root="../../", other="../../aviso-legal/", home="../",
-  title="Legal notice and privacy · Voralum", link="Legal notice and privacy", h1="Legal notice and privacy",
-  back="Back to the home page",
-  holder_h="Who is behind it", holder=[("Holder", "{name}"), ("Address", "Calle 610, n.º 20 A, 46182 La Cañada, Paterna (Valencia), Spain"), ("E-mail", MAIL)],
-  holder_note="Voralum is the name under which the holder presents his project. It is not yet incorporated as a company and the holder is not yet registered as self-employed; once he is, his tax ID will also be published here.",
-  ip_h="Intellectual property",
-  ip="The texts, design and logo of this website belong to the holder. They may not be copied or reused without his permission.",
-  priv_h="Privacy",
-  priv=[
-   ("Controller", "{name}, with the details above."),
-   ("What data", "Only what you send us if you write to " + MAIL + ": your e-mail address and what you tell us. This website has no forms."),
-   ("What for", "To answer you and, if you ask for it, to prepare a proposal."),
-   ("Legal basis", "Your request when you write to us (pre-contractual steps, Art. 6(1)(b) GDPR) and our legitimate interest in answering you (Art. 6(1)(f))."),
-   ("How long", "For as long as the conversation lasts and, afterwards, only as long as needed to deal with possible liabilities."),
-   ("Who else", "E-mail is hosted by OVHcloud, in the European Union. The website is hosted by GitHub, Inc., in the United States, which logs visitors' IP addresses for security. GitHub states that it complies with the EU-U.S. Data Privacy Framework, recognised by the European Commission in Implementing Decision (EU) 2023/1795. We do not share your data with anyone else."),
-   ("Your rights", "You can ask for access, rectification, erasure, restriction or portability of your data, or object to its processing, by writing to " + MAIL + ". If you are not satisfied, you can complain to the Spanish Data Protection Agency (aepd.es)."),
-  ],
-  cookies_h="Cookies", cookies="This website uses no cookies and no analytics or tracking tools.",
-  updated="Updated on 30 November 2026."),
-}
-
-
-def legal_ready():
-    return all(LEGAL.values())
-
-
-def legal_page(lang):
-    t, s = L[lang], T[lang]
-    r = t["root"]
-    f = lambda x: html.escape(x.format(**LEGAL))
-    holder = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (k, f(v)) for k, v in t["holder"])
-    priv = "".join("<div><dt>%s</dt><dd>%s</dd></div>" % (k, f(v)) for k, v in t["priv"])
-    alt = "en" if lang == "es" else "es"
-    return f'''<!doctype html>
-<html lang="{lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{t["title"]}</title>
-<meta name="robots" content="noindex">
-<meta name="pb-design-piece" content="web">
-<link rel="icon" href="{r}assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{r}assets/site.css">
-</head>
-<body>
-<header class="top">
- <a class="brand" href="{t["home"]}" aria-label="Voralum"><img src="{r}assets/voralum.png" alt="Voralum" width="140" height="28"></a>
- <a class="lang" href="{t["other"]}" hreflang="{alt}" lang="{alt}"><span class="sr">{s["other"][1]}</span><span aria-hidden="true">{s["other"][2]}</span></a>
-</header>
-<main class="legal">
- <h1>{t["h1"]}<span class="sq" aria-hidden="true"></span></h1>
- <section><h2>{t["holder_h"]}</h2><dl>{holder}</dl><p>{t["holder_note"]}</p></section>
- <section><h2>{t["ip_h"]}</h2><p>{t["ip"]}</p></section>
- <section><h2>{t["priv_h"]}</h2><dl>{priv}</dl></section>
- <section><h2>{t["cookies_h"]}</h2><p>{t["cookies"]}</p></section>
- <p class="updated">{t["updated"]}</p>
- <p><a href="{t["home"]}">{t["back"]}</a></p>
-</main>
-<footer class="foot"><span>© {YEAR} Voralum</span><span>{s["foot"]}</span></footer>
+def legal(lang):
+    x = L[lang]; t = {**T[lang], "root": x["root"], "alt_href": x["alt_href"]}
+    dl = lambda rows: "<dl>" + "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in rows) + "</dl>"
+    return head(t, f'{x["title"]} | Voralum', x["title"], x["path"].replace("index.html", ""), {"es": "aviso-legal/", "en": "en/legal/"},
+                robots='<meta name="robots" content="noindex">\n') + f'''<body class="doc">
+{top(t, x["home"], True)}
+<main id="main"><h1>{e(x["title"])}</h1>
+<section><h2>{e(x["holder_h"])}</h2>{dl(x["holder"])}<p>{e(x["holder_note"])}</p></section>
+<section><h2>{e(x["ip_h"])}</h2><p>{e(x["ip"])}</p></section>
+<section><h2>{e(x["priv_h"])}</h2>{dl(x["priv"])}</section>
+<section><h2>{e(x["cookies_h"])}</h2><p>{e(x["cookies"])}</p></section>
+<p class="date">{e(x["updated"])}</p><p><a href="{x["home"]}">{e(x["back"])}</a></p></main>
+{foot(t)}
 </body>
 </html>
 '''
+
+
+def missing():
+    t = {**T["es"], "root": "/", "alt_href": "/en/"}
+    return head(t, t["nf_title"] + " | Voralum", t["nf_title"], "404.html", {}, robots='<meta name="robots" content="noindex">\n') + f'''<body class="doc lost">
+{top(t, "/", True)}
+<main id="main"><h1>{e(t["nf_title"])}</h1><p>{e(t["nf_p"])}</p><p><a class="btn" href="/">{e(t["nf_back"])}</a></p><p lang="en">This page does not exist. <a href="/en/">Back to the home page</a></p></main>
+{foot(t, "/aviso-legal/")}
+</body>
+</html>
+'''
+
+
+def css():
+    """src/site.css plus the twenty-four pieces of "how we work": each carries its part of the picture and the place it floats in before it falls into order."""
+    rnd = random.Random(7); out = []
+    for i in range(24):
+        c, row = i % 6, i // 6
+        out.append(f".pieces i:nth-child({i + 1}){{background-position:{c * 20}% {row * 100 / 3:.2f}%;--x:{rnd.uniform(-70, 70):.0f}%;"
+                   f"--y:{rnd.uniform(-90, 90):.0f}%;--a:{rnd.uniform(-50, 50):.0f}deg;--s:{rnd.uniform(0, 26):.0f}%}}")
+    return (H / "src/site.css").read_text(encoding="utf-8") + "\n".join(out) + "\n"
+
+
+def put(path, text):
+    p = H / path; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text, encoding="utf-8", newline="\n"); print(path, len(text))
 
 
 if __name__ == "__main__":
-    ready = legal_ready()
+    put("assets/site.css", css()); put("assets/site.js", (H / "src/site.js").read_text(encoding="utf-8"))
     for lang, t in T.items():
-        p = os.path.join(HERE, t["path"])
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        open(p, "w", encoding="utf-8", newline="\n").write(page(t, L[lang] if ready else None))
-        print(t["path"])
-        if ready:
-            q = os.path.join(HERE, L[lang]["path"])
-            os.makedirs(os.path.dirname(q), exist_ok=True)
-            open(q, "w", encoding="utf-8", newline="\n").write(legal_page(lang))
-            print(L[lang]["path"])
-    if not ready:
-        print("LEGAL NOTICE NOT BUILT: missing", [k for k, v in LEGAL.items() if not v])
+        put(t["path"], page(t)); put(L[lang]["path"], legal(lang))
+    put("404.html", missing())
+    put("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
+    alt = "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{SITE}{v}"/>' for k, v in {"es": "", "en": "en/", "x-default": ""}.items())
+    put("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+        + "".join(f"<url><loc>{SITE}{u}</loc>{alt}</url>" for u in ("", "en/")) + "</urlset>\n")
+    put("site.webmanifest", json.dumps({"name": "Voralum", "short_name": "Voralum", "start_url": "/", "display": "browser", "background_color": "#000000", "theme_color": "#000000",
+        "icons": [{"src": f"/assets/icon-{s}.png", "sizes": f"{s}x{s}", "type": "image/png"} for s in (192, 512)]}) + "\n")
