@@ -18,6 +18,13 @@ One long page with an end, Spanish at `/` and English at `/en/`, plus the legal 
 - GitHub Pages does not let a site set response headers, so `frame-ancestors`, `X-Content-Type-Options` and `Permissions-Policy` are missing. They come with a host that allows headers.
 - Do not commit keys. This repository is public.
 
+## The private page
+
+`privado/` is a door with a Google sign-in. It is public like everything here and holds nothing private, not even names of documents: what there is to read, and the only account that may read it, are in Firestore and its rules, outside this repository. Its address is not a secret and does not protect anything. Out of `sitemap.xml` and `robots.txt` on purpose, with `noindex` in the page.
+
+- Each document is drawn by `privado/visor.html` inside a frame with `sandbox="allow-scripts"` and never `allow-same-origin`: with both, a document could read the session.
+- `privado/firebase/` is written by `python -I src/privado/vendor.py <node_modules/firebase>`; to update the library, run it again.
+
 ## Publishing and going back
 
 GitHub Pages serves the root of `main` at voralum.com (`CNAME`). The site before 25/12/2026 is the tag `v1-live-2026-11-30`: `git revert` the merge, or put the files of that tag back in `main`.
