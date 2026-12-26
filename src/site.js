@@ -11,6 +11,30 @@ if (menu) {
   addEventListener('pointerdown', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
 }
 
+/* the tray: three sample cases, one at a time. Approve, leave or take it back; the text can be changed first. Nothing is sent */
+const tray = $('.tray');
+if (tray) {
+  const d = tray.dataset, cases = $$('.case', tray), picks = document.createElement('div'), make = (cls, text) => Object.assign(document.createElement('button'), { type: 'button', className: cls, textContent: text });
+  picks.className = 'picks'; picks.setAttribute('role', 'group'); picks.setAttribute('aria-label', d.nav);
+  const show = n => cases.forEach((c, i) => { c.classList.toggle('on', i === n); picks.children[i].setAttribute('aria-pressed', i === n); });
+  cases.forEach((c, i) => {
+    const pick = make('', ''), name = document.createElement('span'), tag = document.createElement('i'), acts = document.createElement('p'), said = document.createElement('span'), text = $('textarea', c);
+    const yes = make('btn', d.yes), no = make('txt', d.no), undo = make('txt', d.undo);
+    name.textContent = $('h3', c).textContent; acts.className = 'acts'; said.className = 'said'; said.setAttribute('role', 'status'); pick.append(name, tag); picks.append(pick);
+    const set = state => { // '' waits, 'yes' or 'no' is decided
+      name.className = state ? '' : 'dot'; tag.textContent = state === 'yes' ? d.tagyes : state ? d.tagno : '';
+      said.textContent = state === 'yes' ? c.dataset.ok : state ? d.off : ''; c.classList.toggle('shut', !!state); text.readOnly = !!state;
+      yes.hidden = no.hidden = !!state; undo.hidden = !state;
+    };
+    yes.addEventListener('click', () => { set('yes'); undo.focus({ preventScroll: true }); });
+    no.addEventListener('click', () => { set('no'); undo.focus({ preventScroll: true }); });
+    undo.addEventListener('click', () => { set(''); yes.focus({ preventScroll: true }); });
+    pick.addEventListener('click', () => show(i));
+    acts.append(yes, no, said, undo); c.append(acts); set('');
+  });
+  tray.prepend(picks); tray.classList.add('live'); show(0);
+}
+
 /* the hours: times by minutes by people, one square an hour, forty in a week */
 const tool = $('.tool');
 if (tool) {

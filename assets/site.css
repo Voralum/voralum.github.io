@@ -2,7 +2,7 @@
 @font-face{font-family:"Instrument Sans";src:url("fonts/instrument-sans-latin-wdth-normal.woff2") format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}
 :root{
   --k:#000;--w:#F7F5F1;--o:#EF9501;--b:#2B4BD6;--dim:#B4B1AB;--line:#2E2D2B;--soft:#141413;
-  --r:10px;--pad:clamp(20px,4.4vw,88px);--gap:clamp(88px,9.5vw,160px);
+  --r:10px;--pad:clamp(20px,4.4vw,88px);--gap:clamp(80px,8vw,136px);
   --decae:cubic-bezier(.16,1,.3,1);--cruza:cubic-bezier(.65,0,.15,1);
   color-scheme:dark;
 }
@@ -79,8 +79,36 @@ details[open]>summary .plus::after{transform:rotate(0)}
 .rows summary:focus-visible{outline-offset:-6px;outline-color:var(--o)}
 .also{margin-top:28px;color:var(--dim)}
 
+/* nothing goes out without your yes: a tray that works, on the blue of the brand */
+.yes{background:var(--b);padding-block:clamp(56px,6.4vw,112px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(36px,5vw,96px);align-items:center}
+.yes h2{font-size:clamp(2.4rem,4.8vw,5rem)}
+.yes .words p{margin-top:24px;max-width:28rem;font-size:clamp(1.125rem,1.35vw,1.4rem);line-height:1.42}
+.yes+.for{margin-top:0}
+.tray{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+.picks{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.picks button{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:52px;padding:0 20px;border-radius:var(--r);text-align:left;font-weight:600;transition:background-color .18s,color .18s}
+.picks button[aria-pressed="true"]{background:var(--k)}
+.picks i{font-style:normal;font-weight:500;white-space:nowrap}
+.picks .dot::after{width:9px;height:9px;margin-left:4px}
+.case{padding:clamp(20px,2.2vw,32px);border-radius:var(--r);background:var(--w);color:#000}
+.case h3{font-size:clamp(1.5rem,2vw,2rem);line-height:1.1}
+.case p{margin-top:8px}
+.case label{display:block;margin:22px 0 8px;font-weight:600}
+.case textarea{display:block;width:100%;min-height:136px;padding:14px 16px;border:1px solid #6E6B65;border-radius:var(--r);background:#fff;color:#000;font:400 1.125rem/1.5 "Instrument Sans",system-ui,sans-serif;resize:vertical;field-sizing:content}
+.case textarea:focus-visible,.case button:focus-visible{outline-color:var(--b)}
+.case .acts{min-height:52px;margin-top:18px}
+.case .btn{background:#000;color:var(--w);transition:color .2s}
+.case .said{font-weight:600}
+.case .txt{color:#000}
+.live .case:not(.on){display:none}
+.live .case h3{position:absolute;width:1px;max-width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.live .case h3+p{margin-top:0;font-weight:500;font-size:clamp(1.2rem,1.5vw,1.6rem);line-height:1.3}
+.live .case{position:relative;min-height:22.5rem;display:flex;flex-direction:column}
+.live .case .acts{margin-top:auto;padding-top:18px}
+.live .case.shut textarea{border-color:#D6D2CA;color:#4A4743;background:transparent}
+
 /* for whom: a facade, tile by tile */
-.for{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:clamp(28px,5vw,96px);align-items:end;padding-left:0}
+.for{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:clamp(28px,5vw,96px);align-items:center;padding-left:0}
 .front{aspect-ratio:24/17}
 .for h2{font-size:clamp(2.2rem,4vw,4.2rem)}
 .for p{margin-top:24px;max-width:30rem;font-size:clamp(1.125rem,1.35vw,1.4rem)}
@@ -178,6 +206,8 @@ details[open]>summary .plus::after{transform:rotate(0)}
   .wide a:hover,.lang:hover{background-size:100% 3px}
   .btn:hover::after{transform:scale(60)}
   .rows details:not([open]):hover{background-size:100% 100%;color:#000}
+  .case .btn:hover{color:#000}
+  .picks button[aria-pressed="false"]:hover{background:#1E37A8}
   .chips button:hover{box-shadow:inset 0 0 0 2px var(--w)}
   .flip:hover{background:var(--w);color:#000}
   .faq summary:hover h3,.small a:hover,.end a:hover{text-decoration:underline;text-decoration-color:var(--o);text-decoration-thickness:2px}
@@ -194,7 +224,7 @@ details[open]>summary .plus::after{transform:rotate(0)}
   .menu[open] i:last-child{transform:rotate(-45deg)}
   .menu nav{position:absolute;left:0;right:0;top:100%;display:grid;padding:8px var(--pad) 24px;background:var(--k);border-bottom:1px solid var(--line)}
   .menu nav a{min-height:56px;font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
-  .hero .words,.for,.how,.tool,.us .words,.faq,.desk,.doc section,.doc dl div{grid-template-columns:minmax(0,1fr)}
+  .hero .words,.yes,.for,.how,.tool,.us .words,.faq,.desk,.doc section,.doc dl div{grid-template-columns:minmax(0,1fr)}
   .for{padding-right:0}
   .doc section>*,.doc section>h2{grid-column:1;grid-row:auto}
   .for .words{padding-inline:var(--pad)}

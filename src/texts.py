@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Every word of the site, in Spanish and in English. Nothing here may name a client, a result, a certificate or a price that does not exist."""
 MAIL = "info@voralum.com"
+NETS = [("LinkedIn", "https://www.linkedin.com/company/voralum"), ("Instagram", "https://www.instagram.com/voralum"), ("Facebook", "https://www.facebook.com/voralum")]
 
 T = {
 "es": dict(
@@ -18,6 +19,11 @@ T = {
         ("Citas que se anulan", "La hora se queda vacía porque nadie tiene tiempo de llamar.", "Se avisa a unas pocas personas de la lista de espera. Con el primer sí, se deja de avisar."),
         ("Informes de cada mes", "Se abren cinco hojas y se pega lo mismo que el mes pasado.", "El informe llega montado con los datos de siempre. Vosotros lo leéis y decidís.")],
   what_more="También hacemos webs, diseño y campañas, si es lo que hace falta.",
+  yes_h="Nada sale sin vuestro sí", yes_p="El programa lo prepara y una persona de vuestra empresa decide. Probadlo con estos tres casos de ejemplo.",
+  yes=[("Presupuesto sin respuesta", "La reforma de una cocina. Se envió hace seis días.", "Mensaje preparado", "Hola, Elena. Os mandamos el presupuesto de la cocina hace unos días. ¿Os queda alguna duda? Si preferís verlo en persona, el jueves podemos pasar.", "Aprobado. El mensaje sale a las 10:00."),
+       ("Llamada perdida", "Ayer a las 18:42, mientras atendíais a otra persona.", "Aviso preparado", "Devolver la llamada hoy a las 9:30. Le toca a Marta.", "Aprobado. A Marta le llega el aviso a las 9:30."),
+       ("Albarán que no cuadra", "El pedido dice 40 cajas. El albarán dice 38.", "Correo preparado", "Buenos días. En el albarán de hoy faltan dos cajas de las 40 que pedimos. ¿Llegan en el próximo reparto?", "Aprobado. El correo sale ahora.")],
+  yes_ok="Aprobar", yes_no="Ahora no", yes_undo="Deshacer", yes_off="No sale nada. Queda apuntado.", yes_tag=("Aprobado", "No sale"), yes_nav="Casos de ejemplo",
   who_h="Para negocios con la puerta abierta", who_p="Clínicas, talleres, reformas, tiendas, despachos. Sitios donde quien atiende es también quien copia, llama y persigue papeles.",
   front_alt="Mural de azulejos: una fachada del Cabanyal con balcones, persianas y puertas naranjas.",
   how_h="Cómo trabajamos",
@@ -59,6 +65,11 @@ T = {
         ("Cancelled appointments", "The slot stays empty because nobody has time to call.", "A few people on the waiting list are told. With the first yes, the messages stop."),
         ("Monthly reports", "Five spreadsheets are opened and the same things are pasted as last month.", "The report arrives put together with the usual figures. You read it and decide.")],
   what_more="We also make websites, design and campaigns, if that is what you need.",
+  yes_h="Nothing goes out without your yes", yes_p="The program prepares it and someone in your company decides. Try it with these three sample cases.",
+  yes=[("Unanswered quote", "A kitchen renovation. It was sent six days ago.", "Message prepared", "Hello, Elena. We sent you the quote for the kitchen a few days ago. Do you have any questions? If you would rather see it in person, we can come by on Thursday.", "Approved. The message goes out at 10:00."),
+       ("Missed call", "Yesterday at 18:42, while you were with someone else.", "Reminder prepared", "Return the call today at 9:30. It is Marta's turn.", "Approved. Marta gets the reminder at 9:30."),
+       ("Delivery note that does not match", "The order says 40 boxes. The delivery note says 38.", "Email prepared", "Good morning. Today's delivery note is two boxes short of the 40 we ordered. Will they come with the next delivery?", "Approved. The email goes out now.")],
+  yes_ok="Approve", yes_no="Not now", yes_undo="Undo", yes_off="Nothing goes out. It is written down.", yes_tag=("Approved", "Not sent"), yes_nav="Sample cases",
   who_h="For businesses with an open door", who_p="Clinics, workshops, builders, shops, offices. Places where the person who serves customers is also the one who copies, calls and chases paper.",
   front_alt="Tile mural: a house front in the Cabanyal quarter with balconies, blinds and orange doors.",
   how_h="How we work",

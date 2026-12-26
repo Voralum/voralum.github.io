@@ -11,7 +11,7 @@ from pathlib import Path
 
 H = Path(__file__).resolve().parent
 sys.path.insert(0, str(H / "src")); sys.dont_write_bytecode = True
-from texts import L, MAIL, T  # noqa: E402
+from texts import L, MAIL, NETS, T  # noqa: E402
 
 SITE = "https://voralum.com/"
 YEAR = 2026
@@ -80,7 +80,8 @@ def top(t, home, short=False):
 
 def foot(t, legal_href=None):
     link = f'<a href="{legal_href}">{e(t["legal"])}</a>' if legal_href else ""
-    return (f'<footer class="end"><p><span>© {YEAR} Voralum</span><span>{e(t["place"])}</span><a href="mailto:{MAIL}">{MAIL}</a>{link}</p>'
+    nets = "".join(f'<a href="{u}" rel="me noopener">{n}</a>' for n, u in NETS)
+    return (f'<footer class="end"><p><span>© {YEAR} Voralum</span><span>{e(t["place"])}</span><a href="mailto:{MAIL}">{MAIL}</a>{nets}{link}</p>'
             f'<div class="giant" aria-hidden="true">{LOGO}</div></footer>')
 
 
@@ -89,11 +90,14 @@ def page(t):
     legal_href = "aviso-legal/" if t["lang"] == "es" else "legal/"
     url = "" if t["lang"] == "es" else "en/"
     ld = json.dumps({"@context": "https://schema.org", "@type": "Organization", "name": "Voralum", "url": SITE,
-                     "logo": SITE + "assets/icon-512.png", "email": MAIL, "description": t["desc"], "areaServed": "Valencia, España"},
+                     "logo": SITE + "assets/icon-512.png", "email": MAIL, "description": t["desc"], "areaServed": "Valencia, España", "sameAs": [u for _, u in NETS]},
                     ensure_ascii=False)
     plus = '<span class="plus" aria-hidden="true"></span>'
-    rows = "".join(f'<details><summary><h3>{e(a)}</h3>{plus}</summary><div class="pair"><div><h4>{t["today"]}</h4><p>{e(b)}</p></div>'
-                   f'<div><h4>{t["after"]}</h4><p>{e(c)}</p></div></div></details>' for a, b, c in t["what"])
+    rows = "".join(f'<details{"" if i else " open"}><summary><h3>{e(a)}</h3>{plus}</summary><div class="pair"><div><h4>{t["today"]}</h4><p>{e(b)}</p></div>'
+                   f'<div><h4>{t["after"]}</h4><p>{e(c)}</p></div></div></details>' for i, (a, b, c) in enumerate(t["what"]))
+    cases = "".join(f'<article class="case" data-ok="{e(done)}"><h3>{e(a)}</h3><p>{e(b)}</p><label for="case-{i}">{e(c)}</label><textarea id="case-{i}" rows="4" readonly>{e(d)}</textarea></article>'
+                    for i, (a, b, c, d, done) in enumerate(t["yes"]))
+    tray = " ".join(f'data-{k}="{e(v)}"' for k, v in {"yes": t["yes_ok"], "no": t["yes_no"], "undo": t["yes_undo"], "off": t["yes_off"], "tagyes": t["yes_tag"][0], "tagno": t["yes_tag"][1], "nav": t["yes_nav"]}.items())
     how = "".join(f"<li><h3>{e(a)}</h3><p>{e(b)}</p></li>" for a, b in t["how"])
     fields = "".join(f'<div class="fd"><label for="c-{k}">{e(a)}</label><output for="c-{k}" data-o="{k}">{v}</output>'
                      f'<input id="c-{k}" data-r="{k}" type="range" min="{lo}" max="{hi}" value="{v}"></div>' for k, a, lo, hi, v in t["calc_f"])
@@ -114,6 +118,7 @@ def page(t):
 <div class="wall sea" data-mosaic="mar">{picture("mar", t["sea_alt"], r, eager=True)}<button type="button" class="flip" data-day="{e(t["day"])}" data-night="{e(t["night"])}" hidden>{e(t["night"])}</button></div>
 </section>
 <section class="work" id="{n[0]}"><h2>{e(t["what_h"])}</h2><div class="rows">{rows}</div><p class="also">{e(t["what_more"])}</p></section>
+<section class="yes"><div class="words"><h2>{e(t["yes_h"])}</h2><p>{e(t["yes_p"])}</p></div><div class="tray" {tray}>{cases}</div></section>
 <section class="for"><div class="wall front" data-mosaic="cabanyal">{picture("cabanyal", t["front_alt"], r, sizes="(max-width: 900px) 100vw, 62vw")}</div><div class="words"><h2>{e(t["who_h"])}</h2><p>{e(t["who_p"])}</p></div></section>
 <section class="how" id="{n[1]}"><h2>{e(t["how_h"])}</h2><div class="pieces" aria-hidden="true">{"<i></i>" * 24}</div><ol>{how}</ol></section>
 <section class="sum" aria-labelledby="sum-h"><h2 id="sum-h">{e(t["calc_h"])}</h2><p class="ex">{e(t["calc_ex"])}</p>
