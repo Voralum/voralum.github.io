@@ -18,12 +18,9 @@ One long page with an end, Spanish at `/` and English at `/en/`, plus the legal 
 - GitHub Pages does not let a site set response headers, so `frame-ancestors`, `X-Content-Type-Options` and `Permissions-Policy` are missing. They come with a host that allows headers.
 - Do not commit keys. This repository is public.
 
-## The private page
+## Archivos
 
-`privado/` is a door with a Google sign-in. It is public like everything here and holds nothing private, not even names of documents: what there is to read, and the only account that may read it, are in Firestore and its rules, outside this repository. Its address is not a secret and does not protect anything. Out of `sitemap.xml` and `robots.txt` on purpose, with `noindex` in the page.
-
-- Each document is drawn by `privado/visor.html` inside a frame with `sandbox="allow-scripts"` and never `allow-same-origin`: with both, a document could read the session.
-- `privado/firebase/` is written by `python -I src/privado/vendor.py <node_modules/firebase>`; to update the library, run it again.
+`archivos/` and `privado/` only lead to <https://archivos-jsg.web.app>, an app with an address of its own since 27/12/2026: here it shared its origin with every GitHub page of the organisation. Both stay out of `sitemap.xml`, with `noindex`.
 
 ## Publishing and going back
 
