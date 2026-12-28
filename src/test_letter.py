@@ -1,0 +1,44 @@
+"""Run from the root after build.py. The intercepted site never opens a mail app."""
+import unittest
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.sync_api import sync_playwright
+
+
+class Letter(unittest.TestCase):
+    def test_edit(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page(reduced_motion="reduce")
+            def serve(route):
+                path = urlsplit(route.request.url).path
+                if path in ("/index.html", "/en/index.html", "/assets/site.js", "/assets/site.css"):
+                    route.fulfill(path=Path(path[1:]))
+                else:
+                    route.abort()
+            page.route("**/*", serve)
+            for path in ("index.html", "en/index.html"):
+                with self.subTest(path=path):
+                    page.goto("http://website.test/" + path)
+                    letter = page.locator(".desk textarea")
+                    chip = page.locator(".desk .chips button").first
+                    line = "- " + chip.text_content() + "\n"
+                    original = "Equipo de diseño\n" + letter.input_value()
+                    letter.fill(original)
+                    chip.click()
+                    end = page.locator(".desk").get_attribute("data-end")
+                    expected = original.removesuffix(end) + line + end
+                    self.assertEqual(letter.input_value(), expected)
+                    href = page.locator("[data-write]").get_attribute("href")
+                    self.assertEqual(parse_qs(urlsplit(href).query)["body"], [expected.replace("\n", "\r\n")])
+                    letter.fill(original)
+                    self.assertEqual(chip.get_attribute("aria-pressed"), "false")
+                    chip.click()
+                    chip.click()
+                    self.assertEqual(letter.input_value(), original)
+            browser.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

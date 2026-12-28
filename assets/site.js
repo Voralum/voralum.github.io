@@ -58,18 +58,30 @@ const desk = $('.desk');
 if (desk) {
   const d = desk.dataset, said = $('[data-said]', desk), letter = $('textarea', desk), copy = $('[data-copy]', desk), open = $('[data-write]', desk);
   const link = () => { open.href = `mailto:${d.mail}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(letter.value.replace(/\r?\n/g, '\r\n'))}`; };
-  let last = d.start.length;
-  $$('.chips button', desk).forEach(c => c.addEventListener('click', () => {
-    const on = c.getAttribute('aria-pressed') !== 'true', line = `- ${c.textContent}\n`, v = letter.value, at = v.indexOf(line);
-    c.setAttribute('aria-pressed', on);
-    if (on && at < 0) { const list = [...v.matchAll(/^- .*\n/gm)].pop(), to = list ? list.index + list[0].length : Math.min(last, v.length); letter.value = v.slice(0, to) + line + v.slice(to); }
-    if (!on && at >= 0) letter.value = v.slice(0, at) + v.slice(at + line.length);
+  const chips = $$('.chips button', desk);
+  const bullet = c => '- ' + c.textContent;
+  const sync = () => {
+    const lines = letter.value.split('\n');
+    chips.forEach(c => c.setAttribute('aria-pressed', lines.includes(bullet(c))));
     link();
+  };
+  chips.forEach(c => c.addEventListener('click', () => {
+    const v = letter.value, lines = v.split('\n'), item = bullet(c), at = lines.indexOf(item);
+    if (at >= 0) {
+      lines.splice(at, 1);
+      letter.value = lines.join('\n');
+    } else {
+      const list = [...v.matchAll(/^- .*\n/gm)].pop();
+      const to = list ? list.index + list[0].length : v.endsWith(d.end) ? v.length - d.end.length : v.startsWith(d.start) ? d.start.length : v.length;
+      const before = v.slice(0, to);
+      letter.value = before + (before && !before.endsWith('\n') ? '\n' : '') + item + '\n' + v.slice(to);
+    }
+    sync();
   }));
-  letter.addEventListener('input', link);
+  letter.addEventListener('input', sync);
   copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(d.mail); said.textContent = d.ok; } catch { said.textContent = d.bad; } });
   if (!letter.value) letter.value = d.start + d.end; // a reload may bring back what was written
-  $('.js', desk).hidden = $('.pick', desk).hidden = $('.letter', desk).hidden = copy.hidden = false; link();
+  $('.js', desk).hidden = $('.pick', desk).hidden = $('.letter', desk).hidden = copy.hidden = false; sync();
 }
 
 /* the walls: fetched when one is about to be seen, never with reduced motion or saved data. Until they are ready, and where there is no graphics card, the picture stays */
