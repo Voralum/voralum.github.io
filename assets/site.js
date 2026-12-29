@@ -71,10 +71,11 @@ if (desk) {
       lines.splice(at, 1);
       letter.value = lines.join('\n');
     } else {
-      const list = [...v.matchAll(/^- .*\n/gm)].pop();
+      const list = [...v.matchAll(/^- .*(?:\n|$)/gm)].pop();
       const to = list ? list.index + list[0].length : v.endsWith(d.end) ? v.length - d.end.length : v.startsWith(d.start) ? d.start.length : v.length;
       const before = v.slice(0, to);
-      letter.value = before + (before && !before.endsWith('\n') ? '\n' : '') + item + '\n' + v.slice(to);
+      const after = to === v.length && !v.endsWith('\n') ? '' : '\n';
+      letter.value = before + (before && !before.endsWith('\n') ? '\n' : '') + item + after + v.slice(to);
     }
     sync();
   }));

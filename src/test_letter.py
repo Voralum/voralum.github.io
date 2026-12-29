@@ -37,6 +37,13 @@ class Letter(unittest.TestCase):
                     chip.click()
                     chip.click()
                     self.assertEqual(letter.input_value(), original)
+                    for custom in ("", "Mi diseño", "Mi diseño\n", "- A Coruña", "Saludo\n- Otra idea\n"):
+                        with self.subTest(custom=custom):
+                            letter.fill(custom)
+                            chip.click()
+                            self.assertIn(line.rstrip(), letter.input_value().splitlines())
+                            chip.click()
+                            self.assertEqual(letter.input_value(), custom)
             browser.close()
 
 
