@@ -21,6 +21,21 @@ class Letter(unittest.TestCase):
             for path in ("index.html", "en/index.html"):
                 with self.subTest(path=path):
                     page.goto("http://website.test/" + path)
+                    tool = page.locator(".tool")
+                    for preset in tool.locator("[data-pre]").all():
+                        preset.click()
+                        v, m, people = map(int, preset.get_attribute("data-pre").split(","))
+                        hours = v * m * people / 60
+                        self.assertEqual(preset.get_attribute("aria-pressed"), "true")
+                        active = "over" if hours > 40 else "on"
+                        self.assertEqual(tool.locator(".week i." + active).count(), min(40, int(hours + .5)))
+                    changes = tool.evaluate("""t => {
+                        const observer = new MutationObserver(() => {});
+                        observer.observe(t, {attributes:true, childList:true, subtree:true});
+                        t.querySelector('[data-r]').dispatchEvent(new Event('input', {bubbles:true}));
+                        return observer.takeRecords().length;
+                    }""")
+                    self.assertEqual(changes, 0)
                     letter = page.locator(".desk textarea")
                     chip = page.locator(".desk .chips button").first
                     line = "- " + chip.text_content() + "\n"

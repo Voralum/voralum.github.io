@@ -40,13 +40,23 @@ const tool = $('.tool');
 if (tool) {
   const num = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }), whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
   const r = Object.fromEntries($$('[data-r]', tool).map(i => [i.dataset.r, i])), cells = $$('.week i', tool), pre = $$('[data-pre]', tool);
+  const outputs = Object.entries(r).map(([k, input]) => [input, $(`[data-o="${k}"]`, tool)]);
+  const hours = $('[data-h]', tool), year = $('[data-y]', tool);
+  const showText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const sum = () => {
     const h = r.v.value * r.m.value * r.p.value / 60, key = [r.v.value, r.m.value, r.p.value].join();
-    for (const k in r) $(`[data-o="${k}"]`, tool).textContent = r[k].value;
-    $('[data-h]', tool).textContent = `${h >= 100 ? whole.format(h) : num.format(h)} h`;
-    $('[data-y]', tool).textContent = tool.dataset.year.replace('{h}', whole.format(h * 46));
-    cells.forEach((c, i) => { c.className = i < Math.round(h) ? h > 40 ? 'over' : 'on' : 'off'; });
-    pre.forEach(b => b.setAttribute('aria-pressed', b.dataset.pre === key));
+    outputs.forEach(([input, output]) => showText(output, input.value));
+    showText(hours, `${h >= 100 ? whole.format(h) : num.format(h)} h`);
+    showText(year, tool.dataset.year.replace('{h}', whole.format(h * 46)));
+    const count = Math.round(h), active = h > 40 ? 'over' : 'on';
+    cells.forEach((c, i) => {
+      const state = i < count ? active : 'off';
+      if (c.className !== state) c.className = state;
+    });
+    pre.forEach(b => {
+      const pressed = String(b.dataset.pre === key);
+      if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
+    });
   };
   tool.addEventListener('input', sum);
   pre.forEach(b => b.addEventListener('click', () => { [r.v.value, r.m.value, r.p.value] = b.dataset.pre.split(','); sum(); }));
